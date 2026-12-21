@@ -3,8 +3,8 @@
 'use strict';
 const CAP = 4, SLOTS = 7, GAP = 1;           // cannons on the track, parking spots
 const LAP_SECONDS = 6.2;
-// world size shared with the renderer: the board is 20 units wide, the track sits 2 units out
-const BOARD = 20, OUT = 2.05;
+// world size shared with the renderer: the board is 20 units wide, the track sits 1.4 units out
+const BOARD = 20, OUT = 1.4;
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -152,54 +152,54 @@ const edge = (x, y) => max(abs(x), abs(y));
 const mod = (a, b) => ((a % b) + b) % b;
 // each picture: f(x, y, col, row, N) with x,y in -1..1, y down
 const PICS = [
-  { name: 'Sweetheart', N: 30, f(x, y) {
+  { name: 'Sweetheart', N: 36, f(x, y) {
     if (heart(x, y, .52)) return 'W'; if (heart(x, y, .78)) return 'K'; if (heart(x, y, 1.12)) return 'R';
     return edge(x, y) > .86 ? 'Y' : 'C'; } },
-  { name: 'Sunny side up', N: 30, f(x, y, c, r) {
+  { name: 'Sunny side up', N: 36, f(x, y, c, r) {
     if (circ(x, y, -.13, -.13, .15)) return 'W';
     if (circ(x, y, 0, 0, .34)) return x + y > .28 ? 'O' : 'Y';
     const a = atan2(y, x); if (hypot(x, y) < .68 + .08 * sin(3 * a + 1) + .05 * sin(5 * a)) return 'W';
     return (floor(c / 3) + floor(r / 3)) % 2 ? 'R' : 'C'; } },
-  { name: 'Watermelon', N: 32, f(x, y, c, r) {
+  { name: 'Watermelon', N: 40, f(x, y, c, r) {
     const h = hypot(x, y + .55);
     if (y > -.55) { if (h < 1.02) { if (h > .3 && h < .8 && mod(c + (floor(r / 4) % 2) * 3, 6) < 2 && mod(r, 4) < 2) return 'D'; return 'R'; }
       if (h < 1.12) return 'W'; if (h < 1.32) return mod(floor(atan2(x, y + .55) * 9), 2) ? 'G' : 'C'; }
     return mod(c + r, 10) < 5 ? 'Y' : 'K'; } },
-  { name: 'Goldfish', N: 32, f(x, y, c, r) {
+  { name: 'Goldfish', N: 40, f(x, y, c, r) {
     if (circ(x, y, -.47, -.1, .07)) return 'D'; if (circ(x, y, -.45, -.1, .17)) return 'W';
     if (ell(x, y, -.15, 0, .62, .42)) return mod(floor((x + .02 * r) * 6), 2) && x > -.25 ? 'Y' : 'O';
     if (x > .35 && x < .88 && abs(y) < (x - .3) * .95) return 'R';
     if (ell(x, y, -.1, -.42, .3, .18) || ell(x, y, -.05, .42, .2, .16)) return 'R';
     if (circ(x, y, -.8, -.55, .12) || circ(x, y, -.6, -.82, .09)) return 'W';
     return y + .07 * sin(x * 9) > .66 ? 'G' : mod(floor((y + .05 * sin(x * 7)) * 5), 2) ? 'C' : 'B'; } },
-  { name: 'Toadstool', N: 32, f(x, y, c, r) {
+  { name: 'Toadstool', N: 42, f(x, y, c, r) {
     const cap = ell(x, y, 0, -.08, .82, .68) && y < .05;
     if (cap) { for (const [a, b, q] of [[-.38, -.22, .17], [.1, -.48, .16], [.45, -.18, .15], [-.02, -.1, .1]]) if (circ(x, y, a, b, q)) return 'W'; return 'R'; }
     if (y >= .05 && y < .15 && abs(x) < .6) return 'K';
     if (y >= .15 && abs(x) < .26 + .12 * max(0, y - .3) && y < .84) { if (y < .48 && y > .3 && abs(abs(x) - .12) < .05) return 'D'; return 'W'; }
     if (y > .7 + .06 * sin(x * 11)) return mod(c, 4) < 2 ? 'G' : 'Y';
     return edge(x, y) > .9 ? 'P' : 'B'; } },
-  { name: 'Harbour sunset', N: 34, f(x, y, c, r) {
+  { name: 'Harbour sunset', N: 44, f(x, y, c, r) {
     if (y > .22) { if (abs(x) < .5 - .4 * (y - .22) && r % 3 === 0) return 'Y'; return mod(floor((y + .04 * sin(x * 8)) * 9), 2) ? 'B' : 'C'; }
     if (x > .3 && x < .36 && y > -.38) return 'D';
     if (x > .36 && x < .82 && y > -.36 && y < .06 && x - .36 < (y + .36) * 1.15) return 'W';
     if (y > .08 && abs(x - .4) < .38 - (y - .08) * .9) return 'D';
     if (circ(x, y, -.1, .1, .3)) return 'Y'; if (circ(x, y, -.1, .1, .5)) return 'O'; if (circ(x, y, -.1, .1, .74)) return 'R';
     return hypot(x + .1, y - .1) < 1 ? 'K' : 'P'; } },
-  { name: 'Ladybird', N: 34, f(x, y, c, r) {
+  { name: 'Ladybird', N: 44, f(x, y, c, r) {
     if (circ(x, y, -.17, -.64, .07) || circ(x, y, .17, -.64, .07)) return 'W';
     if (y < -.36 && circ(x, y, 0, -.44, .33)) return 'D';
     if (ell(x, y, 0, .1, .64, .66)) { if (abs(x) < .045) return 'D';
       for (const [a, b, q] of [[.32, -.12, .14], [.2, .3, .13], [.46, .28, .1], [.14, .58, .08]]) if (circ(abs(x), y, a, b, q)) return 'D'; return x + y < -.32 ? 'O' : 'R'; }
     const v = abs(mod(x * 2.4 + .3 * sin(y * 5), 1) - .5); return v < .1 ? 'Y' : (x + y > .1) ? 'G' : 'C'; } },
-  { name: 'Ringed planet', N: 36, f(x, y, c, r) {
+  { name: 'Ringed planet', N: 46, f(x, y, c, r) {
     const u = x * .92 + y * .39, v = -x * .39 + y * .92, e = hypot(u / .92, v / .27), p = hypot(x, y);
     if (e > .78 && e < 1.05 && (v > 0 || p > .56)) return e > .93 ? 'Y' : 'O';
     if (p < .56) { const b = v + .05 * sin(u * 7); return b < -.28 ? 'K' : b < -.08 ? 'P' : b < .12 ? 'K' : b < .3 ? 'R' : 'P'; }
     if (circ(x, y, .7, -.68, .16)) return 'W';
     if (mod(c * 7 + r * 13, 37) < 3) return 'W';
     return p > 1.08 ? 'C' : 'B'; } },
-  { name: 'Alley cat', N: 36, f(x, y, c, r) {
+  { name: 'Alley cat', N: 46, f(x, y, c, r) {
     const X = abs(x);
     const head = ell(x, y, 0, .12, .68, .58), ear = y < -.1 && y > -.8 && X > .2 && X < .66 && y > -.8 + abs(X - .5) * 2.1;
     if (head && circ(X, y, .29, .02, .06)) return 'D'; if (head && ell(X, y, .29, .02, .17, .14)) return 'G';
@@ -207,20 +207,20 @@ const PICS = [
     if (ear && y > -.55 + abs(X - .48) * 2.4) return 'K';
     if (head || ear) return (y < -.12 && X < .3 && mod(floor(x * 9 + .5), 2)) || (X > .46 && mod(floor(y * 8), 2)) ? 'D' : 'O';
     return edge(x, y) > .88 ? 'Y' : mod(floor((x - y) * 4), 2) ? 'P' : 'C'; } },
-  { name: 'Balloon day', N: 38, f(x, y, c, r) {
+  { name: 'Balloon day', N: 48, f(x, y, c, r) {
     const h = hypot(x, y + .26);
     if (h < .62 || (y > -.0 && y < .42 && abs(x) < .56 - (y) * .98)) { const k = abs(x) / Math.sqrt(max(.02, .42 - (y + .26) ** 2)); if (y > -.34 && y < -.2) return 'W'; return k < .22 ? 'Y' : k < .55 ? 'R' : k < .8 ? 'O' : 'P'; }
     if (y > .56 && y < .8 && abs(x) < .15) return r % 2 ? 'D' : 'O'; if (y >= .4 && y <= .57 && abs(abs(x) - .12) < .03) return 'D';
     if (ell(x, y, -.75, .28, .22, .1) || ell(x, y, -.66, .2, .12, .1) || ell(x, y, .76, -.6, .2, .1) || ell(x, y, .72, .46, .24, .1)) return 'W';
     return y > .84 + .06 * sin(x * 6) ? 'G' : (y > .3 + .1 * sin(x * 4) ? 'C' : 'B'); } },
-  { name: 'Butterfly', N: 40, f(x, y, c, r) {
+  { name: 'Butterfly', N: 50, f(x, y, c, r) {
     const X = abs(x);
     if (X < .06 && abs(y) < .55) return 'D'; if (y < -.5 && y > -.86 && abs(X - (-.5 - y) * .7 - .03) < .045) return 'D';
     const up = ell(X * .9 + y * .35, y - X * .32, .34, -.42, .44, .36), lo = ell(X, y, .38, .42, .32, .34);
     if (up) { if (circ(X, y, .55, -.32, .1)) return 'W'; if (circ(X, y, .55, -.32, .2)) return 'B'; return ell(X * .9 + y * .35, y - X * .32, .34, -.42, .34, .26) ? 'O' : 'R'; }
     if (lo) { if (circ(X, y, .4, .44, .12)) return 'Y'; return ell(X, y, .38, .42, .22, .24) ? 'K' : 'P'; }
     return (mod(c, 8) < 2 && mod(r, 8) < 2) ? 'Y' : mod(floor((X + y) * 3.2), 2) ? 'G' : 'C'; } },
-  { name: 'Big top', N: 40, f(x, y, c, r) {
+  { name: 'Big top', N: 50, f(x, y, c, r) {
     if (y < -.72 && y > -.94 && x > 0 && x < .3 - (y + .83) * (y + .83) * 9) return 'G'; if (abs(x) < .04 && y < -.6 && y > -.94) return 'D';
     const w = .1 + (y + .66) * 1.12;
     if (y > -.66 && y < .02 && abs(x) < w) return mod(floor((x / w) * 4.5 + .5), 2) ? 'W' : 'R';
@@ -232,7 +232,7 @@ const PICS = [
 // Endless levels: kaleidoscope mosaics with irregular seams.
 function kaleido(seed) {
   const R = rng(seed * 7919 + 17), pick = COLS.split('').sort(() => R() - .5).slice(0, 6 + floor(R() * 2));
-  const a = 2 + R() * 4, b = 2 + R() * 5, k = 3 + floor(R() * 5), w = .1 + R() * .3, sq = R() < .4, N = 34 + 2 * floor(R() * 4);
+  const a = 2 + R() * 4, b = 2 + R() * 5, k = 3 + floor(R() * 5), w = .1 + R() * .3, sq = R() < .4, N = 46 + 2 * floor(R() * 3);
   return { name: 'Mystery mosaic', N, f(x, y) {
     const X = abs(x), Y = abs(y), t = atan2(Y, X), h = sq ? edge(x, y) * 1.1 : hypot(x, y);
     const v = h * a + w * sin(t * k * 2) * 2 + .25 * sin(X * b * 3) * cos(Y * b * 3);
@@ -277,7 +277,7 @@ function supply(B0, o) {
 // skill 1: thinks before every launch but knows nothing about hidden chains. skill 0: taps any colour it can see.
 function bot(level, skill, seed, together = 1) {
   const R = rng(seed), g = new Game(level); let guard = 0; g.rescues = 0;
-  while (g.status === 'play' && guard++ < 3000) {
+  while (g.status === 'play' && guard++ < 12000) {
     if (g.track.length < together) {
       const C = [];
       g.parked.forEach((c, s) => { if (c) C.push({ s, c, y: reach(g, c.col, c.ammo) }); });
@@ -295,7 +295,7 @@ function bot(level, skill, seed, together = 1) {
 
 /* ---------- special blocks ---------- */
 // Steel comes in mirrored plates, bombs are spread out, and one irregular cloud of mystery blocks hides the middle.
-const EXTRAS = [{}, {}, { bombs: 6 }, { bombs: 7 }, { steel: 3 }, { steel: 3, bombs: 6 }, { fog: .3 }, { fog: .34, bombs: 7 }, { steel: 3, fog: .3 }, { steel: 4, bombs: 7, fog: .3 }, { steel: 4, bombs: 9, fog: .34 }, { steel: 5, bombs: 9, fog: .36 }];
+const EXTRAS = [{}, {}, { bombs: 8 }, { bombs: 10 }, { steel: 4 }, { steel: 4, bombs: 9 }, { fog: .3 }, { fog: .34, bombs: 10 }, { steel: 5, fog: .3 }, { steel: 6, bombs: 10, fog: .3 }, { steel: 6, bombs: 13, fog: .34 }, { steel: 7, bombs: 14, fog: .36 }];
 function special(cells, N, x, seed) {
   const R = rng(seed * 31 + 7), hp = plainHp(cells), kind = plainKind(cells), deep = (r, c, d) => min(r, c, N - 1 - r, N - 1 - c) >= d;
   if (x.fog) { const p = R() * 6.3, k = 3 + floor(R() * 3), q = R() * 6.3; for (let i = 0; i < N * N; i++) { const r = floor(i / N), c = i % N, X = (c + .5) / N * 2 - 1, Y = (r + .5) / N * 2 - 1, t = atan2(Y, X); if (deep(r, c, 4) && hypot(X, Y) < x.fog * (1 + .28 * sin(k * t + p) + .16 * sin((k + 2) * t + q))) kind[i] = FOG; } }
@@ -305,7 +305,7 @@ function special(cells, N, x, seed) {
   const put = []; for (let n = x.bombs || 0, t = 0; n > 0 && t < 400; t++) { const r = 2 + floor(R() * (N - 4)), c = 2 + floor(R() * (N - 4)), i = r * N + c; if (kind[i] || put.some(([a, b]) => hypot(a - r, b - c) < 5.5)) continue; put.push([r, c]); kind[i] = BOMB; n--; }
   return { hp, kind };
 }
-const extras = n => { if (n < EXTRAS.length) return EXTRAS[n]; const R = rng(n * 131 + 5); return { steel: R() < .7 ? 2 + floor(R() * 4) : 0, bombs: 5 + floor(R() * 5), fog: R() < .65 ? .26 + R() * .12 : 0 }; };
+const extras = n => { if (n < EXTRAS.length) return EXTRAS[n]; const R = rng(n * 131 + 5); return { steel: R() < .7 ? 3 + floor(R() * 5) : 0, bombs: 8 + floor(R() * 6), fog: R() < .65 ? .26 + R() * .12 : 0 }; };
 
 const RULES = [ // how hidden chains, oversized cannons and shuffling grow from level to level
   { hunger: .05, wait: 1, shuffle: 0, reach: 1, links: 0 }, { hunger: .1, wait: 1, shuffle: .1, reach: 2, links: .12 },
@@ -315,7 +315,8 @@ const RULES = [ // how hidden chains, oversized cannons and shuffling grow from 
   { hunger: .35, wait: 3, shuffle: .4, reach: 5, links: .28 }, { hunger: .35, wait: 3, shuffle: .45, reach: 5, links: .3 },
   { hunger: .05, wait: 1, shuffle: .15, reach: 2, links: .2 }, { hunger: .2, wait: 2, shuffle: .25, reach: 3, links: .22 } ]; // the last two pictures are hard by themselves
 // picked so that a careful robot that cannot see chains always wins, and a careless one wins a little less each level
-const SEEDS = [3, 1006, 2016, 3006, 4001, 5018, 6007, 7032, 8025, 9036, 10021, 11003];
+const SEEDS = [19, 1002, 2052, 3002, 4019, 5007, 6001, 7007, 8002, 9020, 10024, 11015,
+  12026, 13029, 14003, 15017, 16019, 17003, 18015, 19008, 20005, 21015, 22012, 23006]; // the second row is for the first twelve mosaics
 function make(n, seed) { // n counts from 0
   const pic = n < PICS.length ? PICS[n] : kaleido(n), cells = paint(pic), x = special(cells, pic.N, extras(n), n + 1), o = { ...RULES[min(n, RULES.length - 1)] };
   const build = s => ({ n, name: pic.name, N: pic.N, cells, ...x, seed: s, queues: supply({ N: pic.N, cells, ...x }, { ...o, seed: s }) });

@@ -25,13 +25,13 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .tap{position:fixed;background:none;border-radius:50%;transform:translate(-50%,-50%);padding:0}
 .tap:focus-visible{outline-color:#fff}
 .tap[disabled]{pointer-events:none}
-.more{position:fixed;transform:translate(-50%,-50%);font:700 14px Figtree,sans-serif;pointer-events:none;white-space:nowrap}
+.more{position:fixed;transform:translate(-50%,-50%);font:700 14px Figtree,sans-serif;pointer-events:none;white-space:nowrap;background:var(--cream);border-radius:10px;padding:1px 9px}
 
-#info{position:fixed;left:28px;top:24px;width:min(23vw,270px);pointer-events:none}
+#info{position:fixed;left:24px;top:24px;width:min(23vw,270px);pointer-events:none;background:var(--cream);border-radius:22px;padding:18px 20px 20px;box-shadow:0 5px 0 var(--deep)}
 #info h1{font-size:clamp(30px,3.6vw,50px);line-height:.94}
 #lvl{margin-top:18px;font-size:22px;line-height:1.1}
 #bar{height:16px;margin-top:10px;border-radius:8px;background:var(--ink);padding:3px}
-#fill{height:100%;width:0;border-radius:5px;background:var(--cream)}
+#fill{height:100%;width:0;border-radius:5px;background:linear-gradient(#ffdf6b,#ff9d1f);transition:width .25s}
 #left{margin-top:6px;font-weight:700}
 #how{margin-top:20px;padding:0;list-style:none;display:grid;gap:9px;font-size:15px;line-height:1.35}
 #tools{position:fixed;right:24px;top:24px;display:grid;gap:10px}
@@ -42,7 +42,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 #peek:active,#rescue:active{transform:translate(-50%,-46%)}
 #peek[disabled],#rescue[disabled]{opacity:.45;cursor:default}
 #rescue[aria-pressed=true]{background:var(--red);color:#fff}
-#cap{position:fixed;transform:translate(-50%,-50%);text-align:center;font-weight:700;font-size:14px;line-height:1.1;pointer-events:none}
+#cap{background:var(--cream);border-radius:16px;padding:9px 7px 8px;box-shadow:0 4px 0 var(--deep);position:fixed;transform:translate(-50%,-50%);text-align:center;font-weight:700;font-size:14px;line-height:1.1;pointer-events:none}
 #pips{display:grid;grid-template-columns:repeat(2,15px);gap:5px;justify-content:center;margin-bottom:5px}
 #pips i{height:15px;border-radius:50%;border:3px solid var(--ink)}#pips i.on{background:var(--ink)}
 
@@ -58,6 +58,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .card{background:var(--cream);border-radius:26px;padding:28px;width:min(100%,400px);text-align:center;box-shadow:0 10px 0 var(--red)}
 .card h2{font-size:40px;line-height:1.05}
 .card p{margin-top:8px}
+#endPic{display:block;width:132px;height:132px;margin:16px auto 4px;image-rendering:pixelated;border:8px solid #fff;border-radius:10px;box-shadow:0 4px 0 #d8c89f;transform:rotate(-3deg)}#endPic[hidden]{display:none}
 #stars{display:flex;justify-content:center;gap:6px;margin:14px 0 4px}
 #stars svg{width:64px;height:64px;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;fill:#e3d6b8}
 #stars svg.on{fill:var(--sun)}
@@ -74,12 +75,12 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 #grid canvas{width:100%;aspect-ratio:1;border-radius:9px;image-rendering:pixelated;margin-bottom:7px;background:var(--ink)}
 #grid small{font:700 13px Figtree,sans-serif;margin-top:auto;padding-top:2px}
 @media(max-aspect-ratio:11/10){
- #info{left:14px;top:12px;width:calc(100% - 236px)}#info h1,#how{display:none}
- #lvl{margin:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bar{height:13px;margin-top:5px}#left{font-size:13px;margin-top:2px}
+ #info{left:10px;top:10px;width:calc(100% - 232px);padding:7px 11px 7px;border-radius:15px;box-shadow:0 4px 0 var(--deep)}#info h1,#how{display:none}
+ #lvl{margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bar{height:12px;margin-top:3px}#left{font-size:clamp(10px,calc((100vw - 254px)*.116),13px);margin-top:1px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #tools{right:12px;top:12px;display:flex;gap:6px}#tools span{display:none}
  #tools .btn{min-width:46px;width:46px;height:46px;padding:0;justify-content:center}
 }
-@media(min-aspect-ratio:11/10) and (max-width:1000px){#info{left:16px;width:17vw}#info h1{font-size:28px}#how{display:none}#lvl{font-size:18px}#tools{right:14px}#tools span{display:none}#tools .btn{padding:0;justify-content:center}}
+@media(min-aspect-ratio:11/10) and (max-width:1000px){#info{left:14px;top:14px;width:20vw;padding:12px 14px}#info h1{font-size:28px}#how{display:none}#lvl{font-size:18px}#tools{right:14px}#tools span{display:none}#tools .btn{padding:0;justify-content:center}}
 @media(max-height:520px){.more{display:none}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}#shout.on{animation:none;opacity:1;transform:translate(-50%,-50%)}}
 </style>
@@ -111,7 +112,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <div id="shout" aria-hidden="true"></div>
 <div id="toast" role="status"></div>
 <div class="veil" id="end" role="dialog" aria-modal="true" aria-labelledby="endT"><div class="card">
-  <h2 id="endT"></h2><div id="stars"></div><p id="endP"></p>
+  <h2 id="endT"></h2><canvas id="endPic" aria-hidden="true"></canvas><div id="stars"></div><p id="endP"></p>
   <div class="row"><button class="btn go" id="endGo"></button><button class="btn alt" id="endAlt"></button></div></div></div>
 <div class="veil" id="stuck" role="dialog" aria-modal="true" aria-labelledby="stuckT"><div class="card">
   <h2 id="stuckT">Parking is full</h2><p>You still have your rescue. Send one parked cannon to the back of a queue and carry on.</p>
@@ -126,7 +127,17 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   <header><h2 id="levT">Pick a picture</h2><button class="btn alt" id="levX">Close</button></header><div id="grid"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script src="engine.js"></script>
+<script src="scenery.js"></script>
 <script src="game.js"></script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+<script>
+// Update by itself: look for a new version at every opening, and switch to it at once unless a game is under way.
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker, had = !!sw.controller; let ready = false, touched = false;
+  addEventListener('pointerdown', () => touched = true, { once: true });
+  const swap = () => { if (ready) { ready = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { if (!had) return; ready = true; if (!touched || document.hidden) swap(); });
+  sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.hidden) swap(); else r.update().catch(() => {}); })).catch(() => {});
+}
+</script>
 </body>
 </html>
