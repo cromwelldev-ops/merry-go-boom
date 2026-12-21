@@ -1,5 +1,6 @@
 /* Merry-Go-Boom: the little world around the toy. Each picture has a place with its own ground and props. */
 window.Scenery = (T, S, { std, canvas, tex, flat }) => {
+const TECH = document.documentElement.dataset.look !== 'toy', hsl = (h, s, l) => '#' + new T.Color().setHSL(h, s, l, T.SRGBColorSpace).getHexString();
 const TAU = Math.PI * 2, rng = window.Engine.rng;
 
 /* ---------- props: built once, seen mostly from above, so they are designed as shapes from the top ---------- */
@@ -71,15 +72,26 @@ const TILES = {
   stars: (x, p) => { x.fillStyle = p.bg; x.fillRect(0, 0, 256, 256); const R = rng(11); x.fillStyle = '#fff'; for (let i = 0; i < 34; i++) { x.globalAlpha = .25 + R() * .7; x.beginPath(); x.arc(6 + R() * 244, 6 + R() * 244, .9 + R() * R() * 4, 0, 7); x.fill(); } },
   burst: (x, p, w) => { x.fillStyle = p.bg; x.fillRect(0, 0, w, w); x.translate(w / 2, w / 2); x.fillStyle = p.two; x.globalAlpha = .7; for (let i = 0; i < 20; i++) { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, w, i / 10 * Math.PI, (i + .5) / 10 * Math.PI); x.fill(); } },
 };
-const cache = {}, R0 = 80, groundMat = new T.MeshLambertMaterial(), ground = new T.Mesh(flat(new T.CircleGeometry(R0, 48)), groundMat); ground.position.y = -.03; ground.receiveShadow = true; S.add(ground);
+const cache = {}, R0 = 80, groundMat = TECH ? new T.MeshBasicMaterial() : new T.MeshLambertMaterial(), ground = new T.Mesh(flat(new T.CircleGeometry(R0, 48)), groundMat); ground.position.y = -.03; ground.receiveShadow = true; S.add(ground);
 const rim = new T.Mesh(flat(new T.PlaneGeometry(110, 110)), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(canvas(256, 256, x => { const g = x.createRadialGradient(128, 128, 34, 128, 128, 112); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,1)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); })) })); rim.position.set(0, -.02, 4); rim.renderOrder = -1; S.add(rim);
-const pad = new T.InstancedMesh(flat(new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ color: '#1c0b33', transparent: true, opacity: .34, depthWrite: false, map: tex(canvas(64, 64, x => { const g = x.createRadialGradient(32, 32, 6, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); })) }), 90); pad.frustumCulled = false; pad.count = 0; S.add(pad);
+const pad = new T.InstancedMesh(flat(new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ ...(TECH ? { color: '#fff', opacity: .3, blending: T.AdditiveBlending } : { color: '#1c0b33', opacity: .34 }), transparent: true, depthWrite: false, map: tex(canvas(64, 64, x => { const g = x.createRadialGradient(32, 32, 6, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); })) }), 90); pad.frustumCulled = false; pad.count = 0; S.add(pad);
 
 /* ---------- placing ---------- */
-const propMat = std('#fff', .42, 0, .5, { vertexColors: true }), geos = {}, D = new T.Object3D(), V = new T.Vector3();
+// modern look: the same props as holograms
+const propMat = !TECH ? std('#fff', .42, 0, .5, { vertexColors: true }) : new T.ShaderMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { acc: { value: new T.Color() } },
+  vertexShader: 'varying vec3 vC,vN,vV;varying float vY;void main(){mat4 m=modelMatrix*instanceMatrix;vec4 w=m*vec4(position,1.);vY=w.y;vC=color;vN=normalize(mat3(viewMatrix)*mat3(m)*normal);vec4 v=viewMatrix*w;vV=-normalize(v.xyz);gl_Position=projectionMatrix*v;}',
+  fragmentShader: 'uniform vec3 acc;varying vec3 vC,vN,vV;varying float vY;void main(){float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),1.7);float s=.62+.38*smoothstep(.25,.5,abs(fract(vY*4.5)-.5));gl_FragColor=vec4(mix(acc,vC,.55)*s,(.07+.6*f));\n#include <colorspace_fragment>\n}' }),
+  geos = {}, D = new T.Object3D(), V = new T.Vector3();
 let place = PLACES.sweets, seed = 1, meshes = [], items = [];
-function set(n) { place = placeOf(n); seed = n * 97 + 13; const key = place.tile + place.bg; if (!cache[key]) { const w = place.tile === 'burst' ? 1024 : 256, t = cache[key] = tex(canvas(w, w, x => TILES[place.tile](x, place, w))); if (w === 256) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(R0 * 2 / 7, R0 * 2 / 7); } }
+function setToy(n) { place = placeOf(n); seed = n * 97 + 13; const key = place.tile + place.bg; if (!cache[key]) { const w = place.tile === 'burst' ? 1024 : 256, t = cache[key] = tex(canvas(w, w, x => TILES[place.tile](x, place, w))); if (w === 256) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(R0 * 2 / 7, R0 * 2 / 7); } }
   groundMat.map = cache[key]; groundMat.needsUpdate = true; ground.rotation.y = 0; rim.material.color.set(place.edge); rim.material.opacity = place.dark ? .85 : .5; S.background.set(place.edge); return place; }
+let map, mapT;
+// the floor: contour lines that echo the shape of the track, fading outwards
+function setTech(n) { if (!map) { map = canvas(2048, 2048, () => {}); mapT = groundMat.map = tex(map); } const p0 = placeOf(n), q = {}; new T.Color(p0.bg).getHSL(q, T.SRGBColorSpace); const h = q.h; place = { ...p0, bg: hsl(h, .5, .13), deep: hsl(h, .5, .06), edge: hsl(h, .55, .055), acc: hsl(h, .95, .72), dark: 1, tile: '' }; seed = n * 97 + 13;
+  const x = map.getContext('2d'), k = 2048 / (R0 * 2), R = rng(n * 31 + 7); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = place.bg; x.fillRect(0, 0, 2048, 2048); x.translate(1024, 1024); x.scale(k, k); x.strokeStyle = place.acc;
+  const box = (a, r) => { x.beginPath(); x.moveTo(-a + r, -a); x.arcTo(a, -a, a, a, r); x.arcTo(a, a, -a, a, r); x.arcTo(-a, a, -a, -a, r); x.arcTo(-a, -a, a, -a, r); x.closePath(); };
+  for (let i = 0; i < 26; i++) { const a = 14 + i * 1.7, r = 4 + i * 1.7; x.globalAlpha = (i % 4 ? .1 : .26) * (1 - i / 30); x.lineWidth = i % 4 ? .09 : .13; box(a, r); x.stroke(); if (i % 4 === 2) { x.globalAlpha = .8 * (1 - i / 28); x.lineWidth = .2; x.setLineDash([1.6 + R() * 3, 60 + R() * 50]); x.lineDashOffset = R() * 200; box(a, r); x.stroke(); x.setLineDash([]); } }
+  mapT.needsUpdate = true; groundMat.needsUpdate = true; rim.material.color.set(place.edge); rim.material.opacity = .9; S.background.set(place.edge); propMat.uniforms.acc.value.set(place.acc); pad.material.color.set(place.acc); return place; }
 // free: is this point of the world clear of the toy, and its picture on screen clear of the buttons?
 function lay(cam, w, h, rects) {
   meshes.forEach(m => { S.remove(m); m.dispose(); }); meshes = []; items = []; const R = rng(seed), px = (x, y, z) => { V.set(x, y, z).project(cam); return [(V.x + 1) / 2 * w, (1 - V.y) / 2 * h]; }, unit = Math.abs(px(1, 0, 6)[0] - px(0, 0, 6)[0]);
@@ -93,5 +105,5 @@ function lay(cam, w, h, rects) {
 }
 function tick(dt, clock, still) { if (still === undefined && !dt) return; if (place.tile === 'burst') ground.rotation.y += dt * .015;
   for (const i of items) { const f = SWAY[i.kind] || 0, w = still ? 0 : Math.sin(clock * (f ? 1.3 : 1.9) + i.p); D.position.set(i.x, f ? .25 * (1 + w) * f : 0, i.z); D.rotation.set(.34 + (f ? .05 * w : 0), i.a + (f ? .12 * w : 0), f ? 0 : .045 * w); D.scale.setScalar(i.s); D.updateMatrix(); i.m.setMatrixAt(i.k, D.matrix); } meshes.forEach(m => m.instanceMatrix.needsUpdate = true); }
-return { set, lay, tick, placeOf };
+return { set: TECH ? setTech : setToy, lay, tick, placeOf };
 };

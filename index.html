@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <title>Merry-Go-Boom</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffc42e">
+<meta name="theme-color" content="#0b1220">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Merry-Go-Boom">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Figtree:wght@500;700&family=Lilita+One&display=swap">
+<script>{ let l; try { l = JSON.parse(localStorage.getItem('merry-go-boom-1') || '{}').look; } catch (e) {} document.documentElement.dataset.look = l === 'toy' ? 'toy' : 'modern'; }</script>
 <style>
 :root{color-scheme:light;--sun:#ffc42e;--bg:#ffc42e;--deep:#c98a00;--ink:#31204f;--red:#d9321f;--cream:#fff6e0}
 *{box-sizing:border-box;min-width:0}
@@ -74,6 +75,28 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 #grid button[aria-current=true]{background:var(--sun);box-shadow:0 4px 0 #c98a00}
 #grid canvas{width:100%;aspect-ratio:1;border-radius:9px;image-rendering:pixelated;margin-bottom:7px;background:var(--ink)}
 #grid small{font:700 13px Figtree,sans-serif;margin-top:auto;padding-top:2px}
+.ph{margin:16px 0 8px;font-size:19px;line-height:1.1}#levels #grid{margin-top:0}
+@media(max-width:480px){#levels{padding:10px}#levels .card{padding:18px}}
+#crew{display:grid;grid-template-columns:repeat(5,minmax(0,84px));gap:8px}#looks{display:flex;gap:8px}
+#crew button,#looks button{padding:4px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2px #d8c89f}#crew canvas,#looks svg{display:block;border-radius:10px}#crew canvas{width:100%;aspect-ratio:1}
+#looks button{display:flex;align-items:center;gap:10px;padding-right:16px}#looks svg{width:48px;height:48px}
+:is(#crew,#looks) button[aria-pressed=true]{box-shadow:inset 0 0 0 4px var(--red)}
+/* the modern look: dark glass, thin lines, one light colour a level */
+:root[data-look=modern]{color-scheme:dark;--sun:#ffd23c;--bg:#0b1220;--deep:transparent;--ink:#eaf2ff;--red:#ff3348;--acc:#7fd8ff;--cream:rgba(17,26,46,.78);--line:rgba(190,215,255,.2)}
+:root[data-look=modern] body,:root[data-look=modern] .more,:root[data-look=modern] #grid small{font-family:"Chakra Petch",system-ui,sans-serif}
+:root[data-look=modern] :is(h1,h2,h3,.num,button,#shout,#newsL b){font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700}
+:root[data-look=modern] #shout{-webkit-text-stroke:.2em #0a101e}
+:root[data-look=modern] :is(#info,.btn,#cap){border:1px solid var(--line);border-radius:10px;box-shadow:none}:root[data-look=modern] :is(#peek,#rescue){border-radius:50%}:root[data-look=modern] .btn:active{background:#2a3a60;box-shadow:none}:root[data-look=modern] .btn svg{stroke-width:2}
+:root[data-look=modern] .more{border-radius:6px;padding:1px 8px}
+:root[data-look=modern] #bar{height:10px;padding:0;border-radius:2px;background:rgba(190,215,255,.16);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%);mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%)}:root[data-look=modern] #fill{background:var(--acc);border-radius:0}
+:root[data-look=modern] #pips i{border:2px solid var(--acc)}:root[data-look=modern] #pips i.on{background:var(--acc)}
+:root[data-look=modern] #toast{border:1px solid var(--line);border-radius:10px;background:#121b30f2}
+:root[data-look=modern] .veil{background:rgba(5,9,18,.82)}:root[data-look=modern] .card{background:#121b30;border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:14px;box-shadow:none}
+:root[data-look=modern] #endPic{border:0;border-radius:6px;box-shadow:0 0 34px -4px var(--acc);transform:none}:root[data-look=modern] #stars svg{stroke:none;fill:#24304a}:root[data-look=modern] #stars svg.on{fill:var(--sun)}
+:root[data-look=modern] .btn.go{background:var(--acc);color:#0a101e;border-color:transparent}:root[data-look=modern] .btn.alt{background:#1d2944}
+:root[data-look=modern] #grid button{background:#1a2540;border:1px solid var(--line);border-radius:10px;box-shadow:none}:root[data-look=modern] #grid button[aria-current=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}:root[data-look=modern] #grid canvas{background:#0a101e;border-radius:5px}
+:root[data-look=modern] :is(#crew,#looks) button{background:#1d2944;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}:root[data-look=modern] :is(#crew,#looks) button[aria-pressed=true]{background:var(--acc);box-shadow:none}:root[data-look=modern] #looks button[aria-pressed=true]{color:#0a101e}
+@media(max-aspect-ratio:11/10){:root[data-look=modern] #info{padding:6px 11px}:root[data-look=modern] #bar{height:8px;margin:5px 0 3px}}
 @media(max-aspect-ratio:11/10){
  #info{left:10px;top:10px;width:calc(100% - 232px);padding:7px 11px 7px;border-radius:15px;box-shadow:0 4px 0 var(--deep)}#info h1,#how{display:none}
  #lvl{margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bar{height:12px;margin-top:3px}#left{font-size:clamp(10px,calc((100vw - 254px)*.116),13px);margin-top:1px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -124,10 +147,13 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <li data-k="fog"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="10" fill="#75688c"/><text x="32" y="47" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="42" fill="#e9e0fa">?</text></svg><div><b></b><span></span></div></li>
   </ul><div class="row"><button class="btn go" id="newsGo">Got it</button></div></div></div>
 <div class="veil" id="levels" role="dialog" aria-modal="true" aria-labelledby="levT"><div class="card">
-  <header><h2 id="levT">Pick a picture</h2><button class="btn alt" id="levX">Close</button></header><div id="grid"></div></div></div>
+  <header><h2 id="levT">Your game</h2><button class="btn alt" id="levX">Close</button></header><h3 class="ph">Crew: <span id="crewName"></span></h3><div id="crew" role="group" aria-label="Who shoots"></div>
+  <h3 class="ph">Look</h3><div id="looks" role="group" aria-label="Look of the game"><button data-look="modern"><svg viewBox="0 0 49 49" aria-hidden="true"><rect width="49" height="49" fill="#160f33"/><rect x="5" y="5" width="39" height="39" rx="9" fill="#0a1120" stroke="#8fe6ff" stroke-width="3"/><rect x="11" y="11" width="6" height="6" rx="1.4" fill="#2d5cf0"/><rect x="18" y="11" width="6" height="6" rx="1.4" fill="#2d5cf0"/><rect x="25" y="11" width="6" height="6" rx="1.4" fill="#8f4bf0"/><rect x="32" y="11" width="6" height="6" rx="1.4" fill="#8f4bf0"/><rect x="11" y="18" width="6" height="6" rx="1.4" fill="#2d5cf0"/><rect x="18" y="18" width="6" height="6" rx="1.4" fill="#ffd23c"/><rect x="25" y="18" width="6" height="6" rx="1.4" fill="#ffd23c"/><rect x="32" y="18" width="6" height="6" rx="1.4" fill="#8f4bf0"/><rect x="11" y="25" width="6" height="6" rx="1.4" fill="#1fc873"/><rect x="18" y="25" width="6" height="6" rx="1.4" fill="#ffd23c"/><rect x="25" y="25" width="6" height="6" rx="1.4" fill="#ffd23c"/><rect x="32" y="25" width="6" height="6" rx="1.4" fill="#f5324a"/><rect x="11" y="32" width="6" height="6" rx="1.4" fill="#1fc873"/><rect x="18" y="32" width="6" height="6" rx="1.4" fill="#1fc873"/><rect x="25" y="32" width="6" height="6" rx="1.4" fill="#f5324a"/><rect x="32" y="32" width="6" height="6" rx="1.4" fill="#f5324a"/></svg>Modern</button><button data-look="toy"><svg viewBox="0 0 49 49" aria-hidden="true"><rect width="49" height="49" fill="#ff9fc2"/><rect x="5" y="5" width="39" height="39" rx="9" fill="#fff1d2" stroke="#e23a26" stroke-width="3"/><rect x="11" y="11" width="6" height="6" rx="1.4" fill="#2b62ea"/><rect x="18" y="11" width="6" height="6" rx="1.4" fill="#2b62ea"/><rect x="25" y="11" width="6" height="6" rx="1.4" fill="#8c45d8"/><rect x="32" y="11" width="6" height="6" rx="1.4" fill="#8c45d8"/><rect x="11" y="18" width="6" height="6" rx="1.4" fill="#2b62ea"/><rect x="18" y="18" width="6" height="6" rx="1.4" fill="#ffd730"/><rect x="25" y="18" width="6" height="6" rx="1.4" fill="#ffd730"/><rect x="32" y="18" width="6" height="6" rx="1.4" fill="#8c45d8"/><rect x="11" y="25" width="6" height="6" rx="1.4" fill="#2fb350"/><rect x="18" y="25" width="6" height="6" rx="1.4" fill="#ffd730"/><rect x="25" y="25" width="6" height="6" rx="1.4" fill="#ffd730"/><rect x="32" y="25" width="6" height="6" rx="1.4" fill="#ee3b32"/><rect x="11" y="32" width="6" height="6" rx="1.4" fill="#2fb350"/><rect x="18" y="32" width="6" height="6" rx="1.4" fill="#2fb350"/><rect x="25" y="32" width="6" height="6" rx="1.4" fill="#ee3b32"/><rect x="32" y="32" width="6" height="6" rx="1.4" fill="#ee3b32"/></svg>Toy</button></div>
+  <h3 class="ph">Picture</h3><div id="grid"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script src="engine.js"></script>
 <script src="scenery.js"></script>
+<script src="crew.js"></script>
 <script src="game.js"></script>
 <script>
 // Update by itself: look for a new version at every opening, and switch to it at once unless a game is under way.

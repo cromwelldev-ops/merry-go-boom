@@ -1,5 +1,5 @@
-const NAME = 'merry-go-boom-83aed6fcf5', FONTS = 'https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700&display=swap';
-const FILES = ['./', 'engine.js', 'scenery.js', 'game.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js'];
+const NAME = 'merry-go-boom-dee19d2d0e', FONTS = 'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Figtree:wght@500;700&family=Lilita+One&display=swap';
+const FILES = ['./', 'engine.js', 'scenery.js', 'crew.js', 'game.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(NAME);
   await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })));

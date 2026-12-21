@@ -1,7 +1,7 @@
 {
   "name": "Merry-Go-Boom", "short_name": "Merry-Go-Boom", "id": "./", "start_url": "./", "scope": "./",
-  "display": "standalone", "background_color": "#ffc42e", "theme_color": "#ffc42e",
-  "description": "Little cannons ride round a mosaic and shoot only their own colour.",
+  "display": "standalone", "background_color": "#0b1220", "theme_color": "#0b1220",
+  "description": "Little flying saucers ride round a mosaic and shoot only their own colour.",
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
