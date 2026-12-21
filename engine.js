@@ -22,31 +22,53 @@ function look(cells, N, side, j) {
   else { for (let c = 0; c < N; c++) if (cells[j * N + c] >= 0) return j * N + c; }
   return -1;
 }
-// Run one full lap for a colour. Returns hits; changes `cells`.
-function lap(cells, N, col, ammo) {
-  let hits = 0;
+/* A board is { N, cells, hp, kind }. cells: colour or -1. hp: hits a block still needs. */
+const PLAIN = 0, STEEL = 1, BOMB = 2, FOG = 3; // kinds; steel turns plain after its first hit, fog when a lane can see it
+const plainHp = cells => cells.map(c => c >= 0 ? 1 : 0), plainKind = cells => cells.map(() => PLAIN);
+const copy = B => ({ N: B.N, cells: B.cells.slice(), hp: B.hp.slice(), kind: B.kind.slice() });
+// Hit block i. Returns every block that goes, as [index, colour]; empty when steel only cracks.
+function strike(B, i) {
+  const { cells, hp, kind, N } = B, out = [], next = [i];
+  if (hp[i] > 1) { hp[i]--; kind[i] = PLAIN; return out; }
+  while (next.length) {
+    const k = next.shift(); if (cells[k] < 0) continue;
+    out.push([k, cells[k]]); const boom = kind[k] === BOMB; cells[k] = -1; hp[k] = 0; kind[k] = PLAIN;
+    if (boom) { const r = Math.floor(k / N), c = k % N; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (r + a >= 0 && r + a < N && c + b >= 0 && c + b < N) next.push((r + a) * N + c + b); }
+  }
+  return out;
+}
+// Run one full lap for a colour. Returns shots used; changes the board.
+function lap(B, col, ammo) {
+  const N = B.N; let hits = 0;
   for (let s = 0; s < 4 && hits < ammo; s++) for (let j = 0; j < N && hits < ammo; j++) {
-    const i = look(cells, N, s, j);
-    if (i >= 0 && cells[i] === col) { cells[i] = -1; hits++; }
+    const i = look(B.cells, N, s, j);
+    if (i >= 0 && B.cells[i] === col) { strike(B, i); hits++; }
   }
   return hits;
 }
-const reach = (cells, N, col, ammo) => lap(cells.slice(), N, col, ammo);
+const reach = (B, col, ammo) => lap(copy(B), col, ammo);
 function exposed(cells, N, col) {
   const out = new Set();
   for (let s = 0; s < 4; s++) for (let j = 0; j < N; j++) { const i = look(cells, N, s, j); if (i >= 0 && cells[i] === col) out.add(i); }
+  return out;
+}
+// Mystery blocks that a lane can see now show their colour. Returns the ones just revealed.
+function reveal(B) {
+  const out = []; if (!B.kind.includes(FOG)) return out;
+  for (let s = 0; s < 4; s++) for (let j = 0; j < B.N; j++) { const i = look(B.cells, B.N, s, j); if (i >= 0 && B.kind[i] === FOG) { B.kind[i] = PLAIN; out.push(i); } }
   return out;
 }
 
 /* ---------- the game ---------- */
 class Game {
   constructor(level) {
-    Object.assign(this, { N: level.N, cells: level.cells.slice(), queues: level.queues.map(q => q.map(c => ({ ...c }))),
+    Object.assign(this, { N: level.N, cells: level.cells.slice(), hp: (level.hp || plainHp(level.cells)).slice(), kind: (level.kind || plainKind(level.cells)).slice(), rescues: 1, queues: level.queues.map(q => q.map(c => ({ ...c }))),
       track: [], parked: Array(SLOTS).fill(null), status: 'play', worst: 0, left: 0, time: 0, launches: 0 });
-    this.left = this.cells.filter(c => c >= 0).length; this.total = this.left;
+    this.left = this.cells.filter(c => c >= 0).length; this.total = this.left; reveal(this);
     this.g = geo(this.N); this.speed = this.g.end / LAP_SECONDS;
   }
-  static restore(o) { const g = Object.create(Game.prototype); return Object.assign(g, o); }
+  static restore(o) { const g = Object.create(Game.prototype); Object.assign(g, o);
+    if (!g.hp) { g.hp = plainHp(g.cells); g.kind = plainKind(g.cells); } if (g.rescues === undefined) g.rescues = 1; return g; } // games saved by version 1
   parkedCount() { return this.parked.filter(Boolean).length; }
   queued() { return this.queues.reduce((a, q) => a + q.length, 0); }
   room() { return CAP - this.track.length; }
@@ -70,6 +92,19 @@ class Game {
     if (!this.room()) return { ok: false, why: 'full' };
     this.parked[s] = null; this._enter(c); return { ok: true, out: [c] };
   }
+  // Once a level: send a parked cannon to the back of the shortest queue. It also undoes a full car park.
+  rescue(s) {
+    if (this.status !== 'play' && this.status !== 'stuck') return { ok: false, why: 'over' };
+    const c = this.parked[s]; if (!c) return { ok: false, why: 'empty' }; if (!this.rescues) return { ok: false, why: 'used' };
+    this.rescues--; this.parked[s] = null; c.seen = true; c.link = false; c.known = false;
+    const b = this.queues.reduce((m, q, i) => q.length < this.queues[m].length ? i : m, 0); this.queues[b].push(c); this.status = 'play'; return { ok: true, c, b };
+  }
+  // A bomb can use up a colour before its cannons are empty: those cannons have nothing to do, so they go home.
+  _retire(col, ev) {
+    for (const c of this.track.filter(c => c.col === col)) { this.track.splice(this.track.indexOf(c), 1); ev.push({ t: 'home', c }); }
+    this.parked.forEach((c, s) => { if (c && c.col === col) { this.parked[s] = null; ev.push({ t: 'home', c }); } });
+    this.queues.forEach((q, b) => { for (let i = q.length - 1; i >= 0; i--) if (q[i].col === col) { if (i) q[i - 1].link = false; ev.push({ t: 'home', c: q[i] }); q.splice(i, 1); } if (q.length) q[q.length - 1].link = false; });
+  }
   advance(dt, ev) {
     let d = dt * this.speed; this.time += dt;
     while (d > 0 && this.status === 'play') { const s = Math.min(d, 0.5); d -= s; this._step(s, ev); }
@@ -77,17 +112,19 @@ class Game {
   _step(s, ev) {
     const { N, g, cells } = this;
     for (const c of this.track.slice()) {
+      if (!this.track.includes(c)) continue; // sent home by another cannon's bomb
       const p0 = c.pos, p1 = c.pos = p0 + s;
       if (p1 > 0) {
         const side = Math.floor(p1 / g.side), j = Math.floor(p1 - side * g.side - 0.5), at = side * g.side + j + 0.5;
         if (side < 4 && j >= 0 && j < N && p0 < at) {
           const i = look(cells, N, side, j);
           if (i >= 0 && cells[i] === c.col) {
-            cells[i] = -1; this.left--; c.ammo--;
-            ev.push({ t: 'shot', c, i, side, j });
+            c.ammo--; const gone = strike(this, i); this.left -= gone.length;
+            ev.push({ t: 'shot', c, i, side, j, gone, shown: reveal(this) });
             if (!c.ammo) { this.track.splice(this.track.indexOf(c), 1); ev.push({ t: 'empty', c }); }
-            if (!this.left) { this.status = 'won'; ev.push({ t: 'won' }); return; }
-            if (!c.ammo) continue;
+            if (!this.left) { this.status = 'won'; ev.push({ t: 'won', i }); return; }
+            for (const col of new Set(gone.map(g => g[1]))) if (!cells.includes(col)) { ev.push({ t: 'cleared', col, i }); this._retire(col, ev); }
+            if (!this.track.includes(c)) continue;
           }
         }
       }
@@ -96,7 +133,7 @@ class Game {
         const slot = this.parked.indexOf(null); this.parked[slot] = c; c.mate = null;
         const n = this.parkedCount(); this.worst = Math.max(this.worst, n);
         ev.push({ t: 'park', c, slot, n });
-        if (n >= SLOTS) { this.status = 'lost'; ev.push({ t: 'lost' }); return; }
+        if (n >= SLOTS) { this.status = this.rescues ? 'stuck' : 'lost'; ev.push({ t: this.status }); return; }
       }
     }
   }
@@ -212,21 +249,22 @@ function paint(pic) {
 
 /* ---------- cannon supply ---------- */
 // Peel the picture lap by lap to get a sensible order, then disturb it and hide chains in it.
-function supply(cells0, N, o) {
-  const R = rng(o.seed), cells = cells0.slice(), left = Array(10).fill(0), order = [], waiting = [];
-  cells.forEach(c => left[c]++); // blocks not yet given to a cannon
+// Bombs are left out of the sum: they only ever make a level easier.
+function supply(B0, o) {
+  const R = rng(o.seed), B = { ...copy(B0), kind: plainKind(B0.cells) }, cells = B.cells, left = Array(10).fill(0), order = [], waiting = [];
+  cells.forEach((c, i) => left[c] += B.hp[i]); // shots not yet given to a cannon
   let guard = 0;
   while (cells.some(c => c >= 0) && guard++ < 4000) {
-    for (let i = waiting.length - 1; i >= 0; i--) { const w = waiting[i]; w.ammo -= lap(cells, N, w.col, w.ammo); if (!w.ammo) waiting.splice(i, 1); }
+    for (let i = waiting.length - 1; i >= 0; i--) { const w = waiting[i]; w.ammo -= lap(B, w.col, w.ammo); if (!w.ammo) waiting.splice(i, 1); }
     const opts = [];
-    for (let k = 0; k < 10; k++) if (left[k] > 0) { const y = reach(cells, N, k, 999); if (y > 0) opts.push([k, y]); }
+    for (let k = 0; k < 10; k++) if (left[k] > 0) { const y = reach(B, k, 999); if (y > 0) opts.push([k, y]); }
     if (!opts.length) { if (waiting.length) continue; break; }
     let sum = opts.reduce((a, b) => a + b[1] ** .7, 0) * R(), p = opts[0]; for (const q of opts) { sum -= q[1] ** .7; if (sum <= 0) { p = q; break; } }
     const [k, y] = p, greedy = R() < o.hunger && waiting.length < o.wait;
     let a = greedy ? y + 3 + floor(R() * 14) : 10 + floor(R() * max(1, y - 9)); a = max(10, min(40, a));
     if (left[k] - a < 10) a = left[k] <= 40 ? left[k] : left[k] - 10 - floor(R() * 5);
     a = min(a, 40); left[k] -= a; order.push({ col: k, ammo: a });
-    const w = { col: k, ammo: a - lap(cells, N, k, a) }; if (w.ammo) waiting.push(w);
+    const w = { col: k, ammo: a - lap(B, k, a) }; if (w.ammo) waiting.push(w);
   }
   for (let i = 0; i < order.length - 1; i++) if (R() < o.shuffle) { const j = min(order.length - 1, i + 1 + floor(R() * o.reach)); [order[i], order[j]] = [order[j], order[i]]; }
   const queues = [[], [], []];
@@ -238,12 +276,12 @@ function supply(cells0, N, o) {
 /* ---------- robot players, used to prove levels are fair ---------- */
 // skill 1: thinks before every launch but knows nothing about hidden chains. skill 0: taps any colour it can see.
 function bot(level, skill, seed, together = 1) {
-  const R = rng(seed), g = new Game(level), N = g.N; let guard = 0;
+  const R = rng(seed), g = new Game(level); let guard = 0; g.rescues = 0;
   while (g.status === 'play' && guard++ < 3000) {
     if (g.track.length < together) {
       const C = [];
-      g.parked.forEach((c, s) => { if (c) C.push({ s, c, y: reach(g.cells, N, c.col, c.ammo) }); });
-      g.queues.forEach((q, b) => { if (q.length) C.push({ b, c: q[0], y: reach(g.cells, N, q[0].col, q[0].ammo) }); });
+      g.parked.forEach((c, s) => { if (c) C.push({ s, c, y: reach(g, c.col, c.ammo) }); });
+      g.queues.forEach((q, b) => { if (q.length) C.push({ b, c: q[0], y: reach(g, q[0].col, q[0].ammo) }); });
       let m;
       if (skill) { const v = o => o.y >= o.c.ammo ? 1000 + (o.b === undefined ? 100 : 0) + R() * 40 : o.b === undefined ? (o.y ? 500 + o.y : -1000) : 100 - (o.c.ammo - o.y) + (o.y ? 20 : 0) + R() * 3;
         m = C.sort((a, b) => v(b) - v(a))[0]; if (m && m.b === undefined && !m.y) m = null; }
@@ -255,22 +293,36 @@ function bot(level, skill, seed, together = 1) {
   return g;
 }
 
+/* ---------- special blocks ---------- */
+// Steel comes in mirrored plates, bombs are spread out, and one irregular cloud of mystery blocks hides the middle.
+const EXTRAS = [{}, {}, { bombs: 6 }, { bombs: 7 }, { steel: 3 }, { steel: 3, bombs: 6 }, { fog: .3 }, { fog: .34, bombs: 7 }, { steel: 3, fog: .3 }, { steel: 4, bombs: 7, fog: .3 }, { steel: 4, bombs: 9, fog: .34 }, { steel: 5, bombs: 9, fog: .36 }];
+function special(cells, N, x, seed) {
+  const R = rng(seed * 31 + 7), hp = plainHp(cells), kind = plainKind(cells), deep = (r, c, d) => min(r, c, N - 1 - r, N - 1 - c) >= d;
+  if (x.fog) { const p = R() * 6.3, k = 3 + floor(R() * 3), q = R() * 6.3; for (let i = 0; i < N * N; i++) { const r = floor(i / N), c = i % N, X = (c + .5) / N * 2 - 1, Y = (r + .5) / N * 2 - 1, t = atan2(Y, X); if (deep(r, c, 4) && hypot(X, Y) < x.fog * (1 + .28 * sin(k * t + p) + .16 * sin((k + 2) * t + q))) kind[i] = FOG; } }
+  for (let n = x.steel || 0, t = 0; n > 0 && t < 200; t++) { const w = 2 + floor(R() * 4), h = 2 + floor(R() * 3), r = 3 + floor(R() * (N - 8)), c = 3 + floor(R() * (N / 2 - w - 3)), at = [];
+    for (let a = 0; a < h; a++) for (let b = 0; b < w; b++) if (!((a === 0 || a === h - 1) && (b === 0 || b === w - 1) && R() < .6)) at.push((r + a) * N + c + b, (r + a) * N + N - 1 - c - b);
+    if (at.some(i => kind[i] || i >= N * N)) continue; at.forEach(i => { kind[i] = STEEL; hp[i] = 2; }); n--; }
+  const put = []; for (let n = x.bombs || 0, t = 0; n > 0 && t < 400; t++) { const r = 2 + floor(R() * (N - 4)), c = 2 + floor(R() * (N - 4)), i = r * N + c; if (kind[i] || put.some(([a, b]) => hypot(a - r, b - c) < 5.5)) continue; put.push([r, c]); kind[i] = BOMB; n--; }
+  return { hp, kind };
+}
+const extras = n => { if (n < EXTRAS.length) return EXTRAS[n]; const R = rng(n * 131 + 5); return { steel: R() < .7 ? 2 + floor(R() * 4) : 0, bombs: 5 + floor(R() * 5), fog: R() < .65 ? .26 + R() * .12 : 0 }; };
+
 const RULES = [ // how hidden chains, oversized cannons and shuffling grow from level to level
   { hunger: .05, wait: 1, shuffle: 0, reach: 1, links: 0 }, { hunger: .1, wait: 1, shuffle: .1, reach: 2, links: .12 },
   { hunger: .15, wait: 2, shuffle: .2, reach: 2, links: .15 }, { hunger: .2, wait: 2, shuffle: .25, reach: 3, links: .18 },
   { hunger: .25, wait: 2, shuffle: .3, reach: 3, links: .2 }, { hunger: .25, wait: 3, shuffle: .3, reach: 4, links: .22 },
   { hunger: .3, wait: 3, shuffle: .35, reach: 4, links: .25 }, { hunger: .3, wait: 3, shuffle: .4, reach: 4, links: .25 },
   { hunger: .35, wait: 3, shuffle: .4, reach: 5, links: .28 }, { hunger: .35, wait: 3, shuffle: .45, reach: 5, links: .3 },
-  { hunger: .4, wait: 4, shuffle: .45, reach: 5, links: .3 }, { hunger: .4, wait: 4, shuffle: .5, reach: 6, links: .32 } ];
-// each picked from 60 candidates: a careful robot that cannot see chains wins them all
-const SEEDS = [28, 1016, 2010, 3019, 4055, 5026, 6053, 7006, 8016, 9012, 10005, 11081];
+  { hunger: .05, wait: 1, shuffle: .15, reach: 2, links: .2 }, { hunger: .2, wait: 2, shuffle: .25, reach: 3, links: .22 } ]; // the last two pictures are hard by themselves
+// picked so that a careful robot that cannot see chains always wins, and a careless one wins a little less each level
+const SEEDS = [3, 1006, 2016, 3006, 4001, 5018, 6007, 7032, 8025, 9036, 10021, 11003];
 function make(n, seed) { // n counts from 0
-  const pic = n < PICS.length ? PICS[n] : kaleido(n), cells = paint(pic), o = { ...RULES[min(n, RULES.length - 1)] };
-  const build = s => ({ n, name: pic.name, N: pic.N, cells, seed: s, queues: supply(cells, pic.N, { ...o, seed: s }) });
+  const pic = n < PICS.length ? PICS[n] : kaleido(n), cells = paint(pic), x = special(cells, pic.N, extras(n), n + 1), o = { ...RULES[min(n, RULES.length - 1)] };
+  const build = s => ({ n, name: pic.name, N: pic.N, cells, ...x, seed: s, queues: supply({ N: pic.N, cells, ...x }, { ...o, seed: s }) });
   if (seed || SEEDS[n]) return build(seed || SEEDS[n]);
   let last; for (let s = n * 1000 + 1, t = 0; t < 60; s++, t++) { last = build(s); if (t === 40) o.shuffle = o.links = .1; if ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].every(k => bot(last, 1, k + 50, 1 + k % 3).status === 'won')) break; }
   return last;
 }
-const api = { CAP, SLOTS, BOARD, OUT, COLS, PICS, SEEDS, LAP_SECONDS, Game, geo, look, lap, reach, exposed, paint, kaleido, supply, bot, make, rng };
+const api = { RULES, PLAIN, STEEL, BOMB, FOG, extras, copy, strike, reveal, CAP, SLOTS, BOARD, OUT, COLS, PICS, SEEDS, LAP_SECONDS, Game, geo, look, lap, reach, exposed, paint, kaleido, supply, bot, make, rng };
 if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -13,10 +13,10 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700&display=swap">
 <style>
-:root{color-scheme:light;--sun:#ffc42e;--ink:#31204f;--red:#d9321f;--cream:#fff6e0}
+:root{color-scheme:light;--sun:#ffc42e;--bg:#ffc42e;--deep:#c98a00;--ink:#31204f;--red:#d9321f;--cream:#fff6e0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;overflow:hidden;background:var(--sun);color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 h1,h2,h3,.num,button{font-family:"Lilita One","Arial Black",sans-serif;font-weight:400}
 h1,h2,h3,p{margin:0}
@@ -35,18 +35,24 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 #left{margin-top:6px;font-weight:700}
 #how{margin-top:20px;padding:0;list-style:none;display:grid;gap:9px;font-size:15px;line-height:1.35}
 #tools{position:fixed;right:24px;top:24px;display:grid;gap:10px}
-.btn{min-width:48px;height:48px;padding:0 14px;border-radius:14px;background:var(--cream);box-shadow:0 4px 0 #c98a00;display:flex;align-items:center;gap:9px}
-.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c98a00}
+.btn{min-width:48px;height:48px;padding:0 14px;border-radius:14px;background:var(--cream);box-shadow:0 4px 0 var(--deep);display:flex;align-items:center;gap:9px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--deep)}
 .btn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-#peek{position:fixed;transform:translate(-50%,-50%);flex-direction:column;gap:0;height:58px;width:58px;padding:7px 0 0;border-radius:50%;font-size:14px;line-height:1}
-#peek:active{transform:translate(-50%,-46%)}
-#peek[disabled]{opacity:.45;cursor:default}
+#peek,#rescue{position:fixed;transform:translate(-50%,-50%);flex-direction:column;gap:0;height:58px;width:58px;padding:7px 0 0;border-radius:50%;font-size:14px;line-height:1}
+#peek:active,#rescue:active{transform:translate(-50%,-46%)}
+#peek[disabled],#rescue[disabled]{opacity:.45;cursor:default}
+#rescue[aria-pressed=true]{background:var(--red);color:#fff}
 #cap{position:fixed;transform:translate(-50%,-50%);text-align:center;font-weight:700;font-size:14px;line-height:1.1;pointer-events:none}
 #pips{display:grid;grid-template-columns:repeat(2,15px);gap:5px;justify-content:center;margin-bottom:5px}
 #pips i{height:15px;border-radius:50%;border:3px solid var(--ink)}#pips i.on{background:var(--ink)}
 
 #toast{position:fixed;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:min(90vw,430px);padding:11px 18px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:opacity .18s}
 #toast.on{opacity:1}
+#taps,#cap,#peek,#rescue{transition:opacity .2s}.fin #taps,.fin #cap,.fin #peek,.fin #rescue{opacity:0;pointer-events:none}
+#shout{position:fixed;transform:translate(-50%,-50%) scale(.3);font-family:"Lilita One","Arial Black",sans-serif;white-space:nowrap;opacity:0;pointer-events:none;-webkit-text-stroke:.24em var(--ink);paint-order:stroke fill}
+#shout.on{animation:shout 1.25s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes shout{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}18%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}75%{opacity:1;transform:translate(-50%,-50%) scale(1.03) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-90%) scale(1.03) rotate(-3deg)}}
+#newsL{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:14px;text-align:left}#newsL li{display:flex;gap:14px;align-items:center;line-height:1.35}#newsL li[hidden]{display:none}#newsL svg{width:64px;height:64px;flex:none}#newsL b{display:block;font:400 19px "Lilita One",sans-serif}
 .veil{position:fixed;inset:0;display:none;place-items:center;padding:16px;background:#31204fe0;overflow:auto}
 .veil.on{display:grid}
 .card{background:var(--cream);border-radius:26px;padding:28px;width:min(100%,400px);text-align:center;box-shadow:0 10px 0 var(--red)}
@@ -75,7 +81,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 }
 @media(min-aspect-ratio:11/10) and (max-width:1000px){#info{left:16px;width:17vw}#info h1{font-size:28px}#how{display:none}#lvl{font-size:18px}#tools{right:14px}#tools span{display:none}#tools .btn{padding:0;justify-content:center}}
 @media(max-height:520px){.more{display:none}}
-@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}#shout.on{animation:none;opacity:1;transform:translate(-50%,-50%)}}
 </style>
 </head>
 <body>
@@ -89,7 +95,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <li>Tap one of the three front cannons. It rides one lap and shoots only its own colour.</li>
     <li>Shots left over? It parks. Tap a parked cannon to send it round again.</li>
     <li>Some cannons are chained to the one behind. You find out when you launch.</li>
-    <li>Fill all seven parking spots and you lose.</li>
+    <li>Fill all seven parking spots and you lose. The life ring sends one cannon back, once a level.</li>
   </ul>
 </div>
 <div id="tools">
@@ -100,11 +106,22 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 </div>
 <div id="cap"><div id="pips"><i></i><i></i><i></i><i></i></div>on track</div>
 <button class="btn" id="peek"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span>3</span></button>
+<button class="btn" id="rescue" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.6"/><path d="M5.7 5.7l3.7 3.7M14.6 14.6l3.7 3.7M18.3 5.7l-3.7 3.7M9.4 14.6l-3.7 3.7"/></svg><span>1</span></button>
 <div id="taps"></div>
+<div id="shout" aria-hidden="true"></div>
 <div id="toast" role="status"></div>
 <div class="veil" id="end" role="dialog" aria-modal="true" aria-labelledby="endT"><div class="card">
   <h2 id="endT"></h2><div id="stars"></div><p id="endP"></p>
   <div class="row"><button class="btn go" id="endGo"></button><button class="btn alt" id="endAlt"></button></div></div></div>
+<div class="veil" id="stuck" role="dialog" aria-modal="true" aria-labelledby="stuckT"><div class="card">
+  <h2 id="stuckT">Parking is full</h2><p>You still have your rescue. Send one parked cannon to the back of a queue and carry on.</p>
+  <div class="row"><button class="btn go" id="stuckGo">Choose a cannon</button><button class="btn alt" id="stuckAlt">Start again</button></div></div></div>
+<div class="veil" id="news" role="dialog" aria-modal="true" aria-labelledby="newsT"><div class="card">
+  <h2 id="newsT"></h2><ul id="newsL">
+    <li data-k="bomb"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="10" fill="#ee3b32"/><circle cx="31" cy="36" r="18" fill="#2a2140"/><path d="M38 21l5-8" stroke="#fff1d2" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="11" r="6" fill="#ffc42e"/><circle cx="25" cy="30" r="4" fill="#fff" opacity=".6"/></svg><div><b></b><span></span></div></li>
+    <li data-k="steel"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="10" fill="#c3cedd"/><circle cx="32" cy="32" r="16" fill="#2b62ea"/><g fill="#7d8aa0"><circle cx="13" cy="13" r="4"/><circle cx="51" cy="13" r="4"/><circle cx="13" cy="51" r="4"/><circle cx="51" cy="51" r="4"/></g></svg><div><b></b><span></span></div></li>
+    <li data-k="fog"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="10" fill="#75688c"/><text x="32" y="47" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="42" fill="#e9e0fa">?</text></svg><div><b></b><span></span></div></li>
+  </ul><div class="row"><button class="btn go" id="newsGo">Got it</button></div></div></div>
 <div class="veil" id="levels" role="dialog" aria-modal="true" aria-labelledby="levT"><div class="card">
   <header><h2 id="levT">Pick a picture</h2><button class="btn alt" id="levX">Close</button></header><div id="grid"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
