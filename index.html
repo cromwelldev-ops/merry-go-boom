@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Merry-Go-Boom</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffc42e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Merry-Go-Boom">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--sun:#ffc42e;--ink:#31204f;--red:#d9321f;--cream:#fff6e0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--sun);color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,h3,.num,button{font-family:"Lilita One","Arial Black",sans-serif;font-weight:400}
+h1,h2,h3,p{margin:0}
+button{font-size:16px;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.tap{position:fixed;background:none;border-radius:50%;transform:translate(-50%,-50%);padding:0}
+.tap:focus-visible{outline-color:#fff}
+.tap[disabled]{pointer-events:none}
+.more{position:fixed;transform:translate(-50%,-50%);font:700 14px Figtree,sans-serif;pointer-events:none;white-space:nowrap}
+
+#info{position:fixed;left:28px;top:24px;width:min(23vw,270px);pointer-events:none}
+#info h1{font-size:clamp(30px,3.6vw,50px);line-height:.94}
+#lvl{margin-top:18px;font-size:22px;line-height:1.1}
+#bar{height:16px;margin-top:10px;border-radius:8px;background:var(--ink);padding:3px}
+#fill{height:100%;width:0;border-radius:5px;background:var(--cream)}
+#left{margin-top:6px;font-weight:700}
+#how{margin-top:20px;padding:0;list-style:none;display:grid;gap:9px;font-size:15px;line-height:1.35}
+#tools{position:fixed;right:24px;top:24px;display:grid;gap:10px}
+.btn{min-width:48px;height:48px;padding:0 14px;border-radius:14px;background:var(--cream);box-shadow:0 4px 0 #c98a00;display:flex;align-items:center;gap:9px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c98a00}
+.btn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#peek{position:fixed;transform:translate(-50%,-50%);flex-direction:column;gap:0;height:58px;width:58px;padding:7px 0 0;border-radius:50%;font-size:14px;line-height:1}
+#peek:active{transform:translate(-50%,-46%)}
+#peek[disabled]{opacity:.45;cursor:default}
+#cap{position:fixed;transform:translate(-50%,-50%);text-align:center;font-weight:700;font-size:14px;line-height:1.1;pointer-events:none}
+#pips{display:grid;grid-template-columns:repeat(2,15px);gap:5px;justify-content:center;margin-bottom:5px}
+#pips i{height:15px;border-radius:50%;border:3px solid var(--ink)}#pips i.on{background:var(--ink)}
+
+#toast{position:fixed;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:min(90vw,430px);padding:11px 18px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:opacity .18s}
+#toast.on{opacity:1}
+.veil{position:fixed;inset:0;display:none;place-items:center;padding:16px;background:#31204fe0;overflow:auto}
+.veil.on{display:grid}
+.card{background:var(--cream);border-radius:26px;padding:28px;width:min(100%,400px);text-align:center;box-shadow:0 10px 0 var(--red)}
+.card h2{font-size:40px;line-height:1.05}
+.card p{margin-top:8px}
+#stars{display:flex;justify-content:center;gap:6px;margin:14px 0 4px}
+#stars svg{width:64px;height:64px;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;fill:#e3d6b8}
+#stars svg.on{fill:var(--sun)}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:22px}
+.go{background:var(--red);color:#fff;box-shadow:0 4px 0 #8f1a0d;font-size:19px;padding:0 22px}
+.go:active{box-shadow:0 1px 0 #8f1a0d}
+.alt{background:#fff;box-shadow:0 4px 0 #d8c89f}
+#levels .card{width:min(100%,760px);text-align:left}
+#levels header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#levels h2{font-size:34px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px;margin-top:18px}
+#grid button{background:#fff;border-radius:16px;padding:9px;text-align:left;font-size:15px;line-height:1.15;box-shadow:0 4px 0 #d8c89f;display:flex;flex-direction:column}
+#grid button[aria-current=true]{background:var(--sun);box-shadow:0 4px 0 #c98a00}
+#grid canvas{width:100%;aspect-ratio:1;border-radius:9px;image-rendering:pixelated;margin-bottom:7px;background:var(--ink)}
+#grid small{font:700 13px Figtree,sans-serif;margin-top:auto;padding-top:2px}
+@media(max-aspect-ratio:11/10){
+ #info{left:14px;top:12px;width:calc(100% - 236px)}#info h1,#how{display:none}
+ #lvl{margin:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bar{height:13px;margin-top:5px}#left{font-size:13px;margin-top:2px}
+ #tools{right:12px;top:12px;display:flex;gap:6px}#tools span{display:none}
+ #tools .btn{min-width:46px;width:46px;height:46px;padding:0;justify-content:center}
+}
+@media(min-aspect-ratio:11/10) and (max-width:1000px){#info{left:16px;width:17vw}#info h1{font-size:28px}#how{display:none}#lvl{font-size:18px}#tools{right:14px}#tools span{display:none}#tools .btn{padding:0;justify-content:center}}
+@media(max-height:520px){.more{display:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="The mosaic, the track around it, seven parking spots and three cannon bays"></canvas>
+<div id="info">
+  <h1>Merry&#8209;<br>Go&#8209;Boom</h1>
+  <h2 id="lvl"></h2>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="left"></div>
+  <ul id="how">
+    <li>Tap one of the three front cannons. It rides one lap and shoots only its own colour.</li>
+    <li>Shots left over? It parks. Tap a parked cannon to send it round again.</li>
+    <li>Some cannons are chained to the one behind. You find out when you launch.</li>
+    <li>Fill all seven parking spots and you lose.</li>
+  </ul>
+</div>
+<div id="tools">
+  <button class="btn" id="bLevels" aria-label="Choose a level"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Levels</span></button>
+  <button class="btn" id="bAgain" aria-label="Restart this level"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg><span>Restart</span></button>
+  <button class="btn" id="bFast" aria-label="Double speed" aria-pressed="false"><svg viewBox="0 0 24 24"><path id="fastIcon" d="M4 5l8 7-8 7zM13 5l8 7-8 7z"/></svg><span>Speed 1×</span></button>
+  <button class="btn" id="bMute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg><span>Sound on</span></button>
+</div>
+<div id="cap"><div id="pips"><i></i><i></i><i></i><i></i></div>on track</div>
+<button class="btn" id="peek"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span>3</span></button>
+<div id="taps"></div>
+<div id="toast" role="status"></div>
+<div class="veil" id="end" role="dialog" aria-modal="true" aria-labelledby="endT"><div class="card">
+  <h2 id="endT"></h2><div id="stars"></div><p id="endP"></p>
+  <div class="row"><button class="btn go" id="endGo"></button><button class="btn alt" id="endAlt"></button></div></div></div>
+<div class="veil" id="levels" role="dialog" aria-modal="true" aria-labelledby="levT"><div class="card">
+  <header><h2 id="levT">Pick a picture</h2><button class="btn alt" id="levX">Close</button></header><div id="grid"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="engine.js"></script>
+<script src="game.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
