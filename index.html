@@ -96,6 +96,11 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 :root[data-look=modern] .btn.go{background:var(--acc);color:#0a101e;border-color:transparent}:root[data-look=modern] .btn.alt{background:#1d2944}
 :root[data-look=modern] #grid button{background:#1a2540;border:1px solid var(--line);border-radius:10px;box-shadow:none}:root[data-look=modern] #grid button[aria-current=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}:root[data-look=modern] #grid canvas{background:#0a101e;border-radius:5px}
 :root[data-look=modern] :is(#crew,#looks) button{background:#1d2944;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}:root[data-look=modern] :is(#crew,#looks) button[aria-pressed=true]{background:var(--acc);box-shadow:none}:root[data-look=modern] #looks button[aria-pressed=true]{color:#0a101e}
+/* showcase: the stage is left alone while the camera moves */
+#info,#tools,.more{transition:opacity .5s}.cine :is(#info,#tools,#taps,#cap,#peek,#rescue,#toast){opacity:0;pointer-events:none}.fin :is(#info,#tools){opacity:0;pointer-events:none}
+#end.show{background:none!important;place-items:end center;padding-bottom:max(22px,env(safe-area-inset-bottom));pointer-events:none}#end.show .card{pointer-events:auto;padding:18px 22px 20px;animation:rise .5s cubic-bezier(.2,.9,.3,1) both}#end.show h2{font-size:28px}#end.show #stars{margin:8px 0 0}#end.show #stars svg{width:46px;height:46px}#end.show .row{margin-top:14px}
+@media(max-height:660px){#end.show{padding-bottom:10px}#end.show .card{padding:11px 14px 13px}#end.show h2{font-size:22px}#end.show p{display:none}#end.show #stars{margin:4px 0 0}#end.show #stars svg{width:34px;height:34px}#end.show .row{margin-top:9px;flex-wrap:nowrap;gap:8px}#end.show .btn{padding:0 14px;font-size:16px}}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}}@media(prefers-reduced-motion:reduce){#end.show .card{animation:none}}
 @media(max-aspect-ratio:11/10){:root[data-look=modern] #info{padding:6px 11px}:root[data-look=modern] #bar{height:8px;margin:5px 0 3px}}
 @media(max-aspect-ratio:11/10){
  #info{left:10px;top:10px;width:calc(100% - 232px);padding:7px 11px 7px;border-radius:15px;box-shadow:0 4px 0 var(--deep)}#info h1,#how{display:none}
@@ -154,6 +159,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script src="engine.js"></script>
 <script src="scenery.js"></script>
 <script src="crew.js"></script>
+<script src="fx.js"></script>
 <script src="game.js"></script>
 <script>
 // Update by itself: look for a new version at every opening, and switch to it at once unless a game is under way.

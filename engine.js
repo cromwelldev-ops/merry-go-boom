@@ -12,7 +12,7 @@ function rng(seed) {
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 const geo = N => { const corner = Math.PI / 2 * OUT / (BOARD / N), side = N + corner;
-  return { corner, side, end: 4 * N + 3 * corner, gap: 2.7 / (BOARD / N) }; };
+  return { corner, side, end: 4 * N + 3 * corner, gap: 3.1 / (BOARD / N), tow: 5.4 / (BOARD / N) }; };
 
 // First surviving block seen from lane j of a side (0 bottom, 1 right, 2 top, 3 left). -1 if none.
 function look(cells, N, side, j) {
@@ -72,9 +72,9 @@ class Game {
   parkedCount() { return this.parked.filter(Boolean).length; }
   queued() { return this.queues.reduce((a, q) => a + q.length, 0); }
   room() { return CAP - this.track.length; }
-  _enter(c) {
+  _enter(c, gap = this.g.gap) {
     let min = Infinity; for (const t of this.track) min = Math.min(min, t.pos);
-    c.pos = Math.min(-this.speed * 0.42, min - this.g.gap); this.track.push(c); this.launches++;
+    c.pos = Math.min(-this.speed * 0.42, min - gap); this.track.push(c); this.launches++;
   }
   // Launch the front cannon of a bay. A chained partner is dragged out with it.
   launch(q) {
@@ -82,7 +82,7 @@ class Game {
     const Q = this.queues[q]; if (!Q.length) return { ok: false, why: 'empty' };
     const n = Q[0].link && Q.length > 1 ? 2 : 1;
     if (this.room() < n) { if (n === 2 && this.room() === 1) Q[0].known = true; return { ok: false, why: n === 2 && this.room() === 1 ? 'chain' : 'full' }; }
-    const out = Q.splice(0, n); out.forEach(c => this._enter(c));
+    const out = Q.splice(0, n); out.forEach((c, i) => this._enter(c, i ? this.g.tow || this.g.gap * 1.75 : undefined)); // the partner follows on a long chain
     if (n === 2) { out[0].mate = out[1].id; out[1].mate = out[0].id; }
     return { ok: true, out };
   }

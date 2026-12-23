@@ -63,6 +63,22 @@ const PLACES = {
 };
 const ORDER = ['sweets', 'picnic', 'beach', 'sea', 'forest', 'dusk', 'meadow', 'space', 'cosy', 'sky', 'garden', 'fair'], placeOf = n => PLACES[ORDER[n % 12]];
 
+/* ---------- the deep: a living scene far below the board, a function so it exists before the ground does ---------- */
+function deepMat() { return new T.ShaderMaterial({ uniforms: { t: { value: 0 }, kind: { value: 0 }, lo: { value: new T.Color() }, mid: { value: new T.Color() }, hi: { value: new T.Color() }, two: { value: new T.Color() }, edge: { value: new T.Color() } },
+  vertexShader: 'varying vec2 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader: `varying vec2 p;uniform float t,kind;uniform vec3 lo,mid,hi,two,edge;
+  float hs(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+  float ns(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
+  float fb(vec2 q){return .53*ns(q)+.28*ns(q*2.03+7.1)+.14*ns(q*4.1+3.3);}
+  float net(vec2 u,float s){vec2 q=mod(u*6.2832,6.2832)-250.,i=q;float c=1.;for(int n=0;n<4;n++){float k=s*(1.-3.5/float(n+1));i=q+vec2(cos(k-i.x)+sin(k+i.y),sin(k-i.y)+cos(k+i.x));c+=1./length(vec2(q.x/(sin(i.x+k)/.005),q.y/(cos(i.y+k)/.005)));}c=1.17-pow(c/4.,1.4);return pow(abs(c),8.);}
+  void main(){vec2 q=p-vec2(-6.,-5.);float d=length(p-vec2(0.,6.)),near=exp(-dot(q,q)/780.);vec3 c=mix(lo,mid,near);
+    float fog=fb(p*.055+vec2(t*.012,-t*.008));c=mix(c,two,.55*smoothstep(.35,.8,fb(p*.035+9.)));c*=.65+.8*fog;
+    if(kind<.5){float a=net(p/26.+fog*.12,t*.32+20.),b=net(p/15.+4.,t*.26);c+=hi*(a*.5+b*.12)*(.35+.9*near);
+      float ray=pow(ns(vec2(dot(p,vec2(.83,-.55))*.16+t*.03,2.)),3.);c+=hi*ray*.3*smoothstep(46.,-20.,dot(p,vec2(.55,.83)));}
+    else if(kind<1.5){c+=two*pow(fb(p*.07+fog*1.6),3.)*2.4;for(float k=1.;k<3.;k++){vec2 g=p*(.55*k),i=floor(g),f=fract(g)-.5;float h=hs(i+k*17.);vec2 o=vec2(hs(i+3.),hs(i+8.))*.6-.3;c+=hi*step(.86,h)*smoothstep(.11,.0,length(f-o))*(.5+h);}}
+    else{float w=fb(p*.05+vec2(fog*2.2,t*.015));c+=hi*pow(smoothstep(.3,.85,w),2.)*.34;c+=hi*.05*smoothstep(.018,.0,abs(fract(w*7.)-.5)*.12);}
+    c=mix(c,edge,smoothstep(26.,62.,d));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}` }); }
+
 /* ---------- ground ---------- */
 const TILES = {
   gingham: (x, p) => { x.fillStyle = p.bg; x.fillRect(0, 0, 256, 256); x.fillStyle = p.two; x.globalAlpha = .75; x.fillRect(0, 0, 128, 256); x.fillRect(0, 0, 256, 128); },
@@ -72,7 +88,7 @@ const TILES = {
   stars: (x, p) => { x.fillStyle = p.bg; x.fillRect(0, 0, 256, 256); const R = rng(11); x.fillStyle = '#fff'; for (let i = 0; i < 34; i++) { x.globalAlpha = .25 + R() * .7; x.beginPath(); x.arc(6 + R() * 244, 6 + R() * 244, .9 + R() * R() * 4, 0, 7); x.fill(); } },
   burst: (x, p, w) => { x.fillStyle = p.bg; x.fillRect(0, 0, w, w); x.translate(w / 2, w / 2); x.fillStyle = p.two; x.globalAlpha = .7; for (let i = 0; i < 20; i++) { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, w, i / 10 * Math.PI, (i + .5) / 10 * Math.PI); x.fill(); } },
 };
-const cache = {}, R0 = 80, groundMat = TECH ? new T.MeshBasicMaterial() : new T.MeshLambertMaterial(), ground = new T.Mesh(flat(new T.CircleGeometry(R0, 48)), groundMat); ground.position.y = -.03; ground.receiveShadow = true; S.add(ground);
+const cache = {}, R0 = 80, groundMat = TECH ? deepMat() : new T.MeshLambertMaterial(), ground = new T.Mesh(flat(new T.CircleGeometry(R0, 48)), groundMat); ground.position.y = TECH ? -9 : -.03; ground.receiveShadow = true; S.add(ground);
 const rim = new T.Mesh(flat(new T.PlaneGeometry(110, 110)), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(canvas(256, 256, x => { const g = x.createRadialGradient(128, 128, 34, 128, 128, 112); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,1)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); })) })); rim.position.set(0, -.02, 4); rim.renderOrder = -1; S.add(rim);
 const pad = new T.InstancedMesh(flat(new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ ...(TECH ? { color: '#fff', opacity: .3, blending: T.AdditiveBlending } : { color: '#1c0b33', opacity: .34 }), transparent: true, depthWrite: false, map: tex(canvas(64, 64, x => { const g = x.createRadialGradient(32, 32, 6, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); })) }), 90); pad.frustumCulled = false; pad.count = 0; S.add(pad);
 
@@ -85,25 +101,30 @@ const propMat = !TECH ? std('#fff', .42, 0, .5, { vertexColors: true }) : new T.
 let place = PLACES.sweets, seed = 1, meshes = [], items = [];
 function setToy(n) { place = placeOf(n); seed = n * 97 + 13; const key = place.tile + place.bg; if (!cache[key]) { const w = place.tile === 'burst' ? 1024 : 256, t = cache[key] = tex(canvas(w, w, x => TILES[place.tile](x, place, w))); if (w === 256) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(R0 * 2 / 7, R0 * 2 / 7); } }
   groundMat.map = cache[key]; groundMat.needsUpdate = true; ground.rotation.y = 0; rim.material.color.set(place.edge); rim.material.opacity = place.dark ? .85 : .5; S.background.set(place.edge); return place; }
-let map, mapT;
-// the floor: contour lines that echo the shape of the track, fading outwards
-function setTech(n) { if (!map) { map = canvas(2048, 2048, () => {}); mapT = groundMat.map = tex(map); } const p0 = placeOf(n), q = {}; new T.Color(p0.bg).getHSL(q, T.SRGBColorSpace); const h = q.h; place = { ...p0, bg: hsl(h, .5, .13), deep: hsl(h, .5, .06), edge: hsl(h, .55, .055), acc: hsl(h, .95, .72), dark: 1, tile: '' }; seed = n * 97 + 13;
-  const x = map.getContext('2d'), k = 2048 / (R0 * 2), R = rng(n * 31 + 7); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = place.bg; x.fillRect(0, 0, 2048, 2048); x.translate(1024, 1024); x.scale(k, k); x.strokeStyle = place.acc;
-  const box = (a, r) => { x.beginPath(); x.moveTo(-a + r, -a); x.arcTo(a, -a, a, a, r); x.arcTo(a, a, -a, a, r); x.arcTo(-a, a, -a, -a, r); x.arcTo(-a, -a, a, -a, r); x.closePath(); };
-  for (let i = 0; i < 26; i++) { const a = 14 + i * 1.7, r = 4 + i * 1.7; x.globalAlpha = (i % 4 ? .1 : .26) * (1 - i / 30); x.lineWidth = i % 4 ? .09 : .13; box(a, r); x.stroke(); if (i % 4 === 2) { x.globalAlpha = .8 * (1 - i / 28); x.lineWidth = .2; x.setLineDash([1.6 + R() * 3, 60 + R() * 50]); x.lineDashOffset = R() * 200; box(a, r); x.stroke(); x.setLineDash([]); } }
-  mapT.needsUpdate = true; groundMat.needsUpdate = true; rim.material.color.set(place.edge); rim.material.opacity = .9; S.background.set(place.edge); propMat.uniforms.acc.value.set(place.acc); pad.material.color.set(place.acc); return place; }
+// small life around the board: fish and bubbles under water, drifting sparks elsewhere
+const life = TECH && (() => { const fg = new T.BufferGeometry(), o = [[0, -1.25], [.3, -.75], [.38, -.1], [.22, .55], [.06, .95], [.42, 1.5], [0, 1.3], [-.42, 1.5], [-.06, .95], [-.22, .55], [-.38, -.1], [-.3, -.75]], P = [], q = o.length; for (let k = 0; k < q; k++) { const a = o[k], b = o[(k + 1) % q]; P.push(0, .12, .1, b[0], 0, b[1], a[0], 0, a[1]); } fg.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+  const fishMat = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { t: { value: 0 }, col: { value: new T.Color() }, hi: { value: new T.Color() } }, vertexShader: 'uniform float t;varying float k;void main(){vec3 p=position;float ph=instanceMatrix[3].x*.7+instanceMatrix[3].z;p.x+=sin(t*5.-p.z*2.2+ph)*.13*(p.z+1.3);k=position.y*8.;gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(p,1.);}', fragmentShader: 'uniform vec3 col,hi;varying float k;void main(){gl_FragColor=vec4(mix(col,hi,k*.8),1.);\n#include <colorspace_fragment>\n}' });
+  const fish = new T.InstancedMesh(fg, fishMat, 26), dots = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { col: { value: new T.Color() }, ring: { value: 1 } }, vertexShader: 'varying vec2 v;varying float f;void main(){v=uv*2.-1.;vec4 c=viewMatrix*modelMatrix*vec4(instanceMatrix[3].xyz,1.);f=instanceMatrix[1].y;c.xy+=position.xy*instanceMatrix[0].x;gl_Position=projectionMatrix*c;}', fragmentShader: 'varying vec2 v;varying float f;uniform vec3 col;uniform float ring;void main(){float r=length(v);if(r>1.)discard;float b=mix(pow(1.-r,2.4),smoothstep(.55,.93,r)*smoothstep(1.,.95,r)*.75+.05+.9*smoothstep(.24,.0,length(v-vec2(-.38,.42))),ring);gl_FragColor=vec4(col*b*f,1.);\n#include <colorspace_fragment>\n}' }), 46);
+  for (const m of [fish, dots]) { m.frustumCulled = false; S.add(m); } dots.renderOrder = 1;
+  const A = Array.from({ length: 26 }, (_, i) => { const g = Math.floor(i / 7), k = i % 7; return { r: 17.5 + g * 4.2 + (k % 3) * 1.1, a: g * 1.9 + k * .13 + (k % 2) * .05, w: (g % 2 ? -1 : 1) * (.05 + .012 * g), y: -4.5 - g * .8, s: .62 + (k * 37 % 10) / 18, z: g * 1.7 }; }), B = Array.from({ length: 46 }, (_, i) => ({ x: Math.sin(i * 91.7) * 24, z: 6 + Math.cos(i * 47.3) * 26, h: (i * .618) % 1, v: .02 + (i * 7 % 10) / 380, s: .22 + (i * 13 % 10) / 16 })), O = new T.Object3D(), M = new T.Matrix4(); let water = true;
+  return { fish, dots, set(w, col, hi) { water = w; fish.visible = w; fishMat.uniforms.col.value.set(col); fishMat.uniforms.hi.value.set(hi); dots.material.uniforms.col.value.set(hi); dots.material.uniforms.ring.value = w ? 1 : 0; this.tick(0); },
+    tick(t) { fishMat.uniforms.t.value = t; if (water) { A.forEach((f, i) => { const a = f.a + t * f.w, R = f.r + Math.sin(a * 3 + f.z) * 1.6; O.position.set(Math.cos(a) * R, f.y, 5 + Math.sin(a) * R * 1.25); O.rotation.y = -a + (f.w > 0 ? Math.PI : 0); O.scale.setScalar(f.s); O.updateMatrix(); fish.setMatrixAt(i, O.matrix); }); fish.instanceMatrix.needsUpdate = true; }
+      B.forEach((b, i) => { const k = (b.h + t * b.v) % 1, s = b.s * (water ? 1 : 1.5); M.makeScale(s, Math.sin(k * Math.PI) * (water ? .8 : .55), 1).setPosition(b.x + Math.sin(t * .5 + i) * .5, -8 + k * 7.5, b.z); dots.setMatrixAt(i, M); }); dots.instanceMatrix.needsUpdate = true; } }; })();
+function setTech(n) { const p0 = placeOf(n), q = {}, U = groundMat.uniforms; new T.Color(p0.bg).getHSL(q, T.SRGBColorSpace); const h = q.h; place = { ...p0, bg: hsl(h, .5, .13), deep: hsl(h, .5, .06), edge: hsl(h, .6, .035), acc: hsl(h, .95, .72), dark: 1, tile: '' }; seed = n * 97 + 13; const wet = p0.tile === 'waves';
+  U.kind.value = wet ? 0 : p0.tile === 'stars' ? 1 : 2; U.lo.value.set(hsl((h + .06) % 1, .75, .12)); U.mid.value.set(hsl(h, .8, .33)); U.two.value.set(hsl((h + (wet ? .09 : .14)) % 1, .75, .24)); U.hi.value.set(hsl(h, .85, .74)); U.edge.value.set(place.edge);
+  life.set(wet, hsl((h + .03) % 1, .7, .2), hsl(h, .8, .7)); rim.visible = false; S.background.set(place.edge); pad.material.color.set(place.acc); return place; }
 // free: is this point of the world clear of the toy, and its picture on screen clear of the buttons?
 function lay(cam, w, h, rects) {
   meshes.forEach(m => { S.remove(m); m.dispose(); }); meshes = []; items = []; const R = rng(seed), px = (x, y, z) => { V.set(x, y, z).project(cam); return [(V.x + 1) / 2 * w, (1 - V.y) / 2 * h]; }, unit = Math.abs(px(1, 0, 6)[0] - px(0, 0, 6)[0]);
   const clear = (x, z, r) => { const X = Math.abs(x); if (X < 12.9 + r && Math.abs(z) < 12.9 + r) return false; if (X < 12.2 + r && z > 0 && z < 17.2 + r) return false; if (X < 8.4 + r && z > 0) return false;
     const [a, b] = px(x, r * .5, z), q = r * unit; if (a < -q || a > w + q || b < -q || b > h + q * 1.5) return false; return !rects.some(k => a > k.left - q && a < k.right + q && b > k.top - q && b < k.bottom + q); };
   const put = (kinds, r, gap, tries, cap) => { let c = 0; for (let t = 0; t < tries && c < cap; t++) { const x = (R() * 2 - 1) * 44, z = -30 + R() * 80, s = r * (.85 + R() * .4); if (!clear(x, z, s) || items.some(i => Math.hypot(i.x - x, i.z - z) < (i.r + s) * gap)) continue; const kind = kinds[c % kinds.length], v = COLORS[kind]; items.push({ kind, v: Math.floor(R() * v.length), x, z, r: s, s: s / ({ cloud: 2.4, balloon: 1.8, tent: 2.5, umbrella: 2.2, palm: 2.1, flower: 1.15, star: 1.25, starfish: 1.25, crystal: 1.2, planet: 2 }[kind] || 1.6), a: (R() - .5) * 1.1 + (kind === 'duck' ? Math.PI + (R() < .5 ? .7 : -.7) : 0), p: R() * 6 }); c++; } };
-  put(place.big, 2.3, 1.02, 2600, 34); put(place.small, .95, 1.1, 1500, 34);
+  if (!TECH) { put(place.big, 2.3, 1.02, 2600, 34); put(place.small, .95, 1.1, 1500, 34); }
   const by = {}; items.forEach(i => (by[i.kind + i.v] = by[i.kind + i.v] || []).push(i));
   for (const k in by) { const l = by[k], i = l[0], g = geos[k] = geos[k] || PROPS[i.kind](...COLORS[i.kind][i.v]), m = new T.InstancedMesh(g, propMat, l.length); m.frustumCulled = false; l.forEach((q, n) => { q.m = m; q.k = n; }); S.add(m); meshes.push(m); }
   pad.count = items.length; items.forEach((i, n) => { D.position.set(i.x + .35, .0 + n * 1e-4, i.z + .3); D.rotation.set(0, 0, 0); D.scale.setScalar(i.r * 2.9); D.updateMatrix(); pad.setMatrixAt(n, D.matrix); }); pad.instanceMatrix.needsUpdate = true; tick(0, 0, true);
 }
-function tick(dt, clock, still) { if (still === undefined && !dt) return; if (place.tile === 'burst') ground.rotation.y += dt * .015;
+function tick(dt, clock, still) { if (TECH) { if (!still) { groundMat.uniforms.t.value = clock; life.tick(clock); } return; } if (still === undefined && !dt) return; if (place.tile === 'burst') ground.rotation.y += dt * .015;
   for (const i of items) { const f = SWAY[i.kind] || 0, w = still ? 0 : Math.sin(clock * (f ? 1.3 : 1.9) + i.p); D.position.set(i.x, f ? .25 * (1 + w) * f : 0, i.z); D.rotation.set(.34 + (f ? .05 * w : 0), i.a + (f ? .12 * w : 0), f ? 0 : .045 * w); D.scale.setScalar(i.s); D.updateMatrix(); i.m.setMatrixAt(i.k, D.matrix); } meshes.forEach(m => m.instanceMatrix.needsUpdate = true); }
 return { set: TECH ? setTech : setToy, lay, tick, placeOf };
 };
